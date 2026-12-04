@@ -65,6 +65,53 @@ Priorities are **P1 (core requirement)** and **P2 (planned for a later sprint)**
 
 FR-13 and FR-14 are planned for a later sprint. All other functional requirements are in the initial planned scope.
 
+## Non-Functional Requirements
+
+### Usability
+
+| ID | Requirement |
+|---|---|
+| NFR-01 | The system shall allow at least two of three first-time student or new-graduate testers to create an application and retrieve it from the list within two minutes after a five-minute orientation. |
+
+### Reliability
+
+| ID | Requirement |
+|---|---|
+| NFR-02 | The system shall preserve all 20 successfully saved test applications, with their field values unchanged, after the Spring Boot API is restarted while PostgreSQL remains available. |
+
+### Performance
+
+| ID | Requirement |
+|---|---|
+| NFR-03 | With 1,000 applications in the local PostgreSQL database, the application list request shall complete in under 500 ms at the 95th percentile across 20 consecutive requests on the developer's machine. |
+
+### Maintainability
+
+| ID | Requirement |
+|---|---|
+| NFR-04 | The project shall maintain automated test coverage of at least 70% of Spring service-layer code lines, measured by the project's Maven coverage report. |
+
+### Security
+
+| ID | Requirement |
+|---|---|
+| NFR-05 | The system shall return a 4xx HTTP response, never a 5xx response, for requests containing missing required fields, invalid field values, or malformed request data, and shall not persist the invalid request. |
+| NFR-06 | The repository shall contain no production credentials; any credentials supplied as local development defaults shall be clearly identified as development-only and replaceable through local configuration or environment variables. |
+| NFR-07 | The system shall allow its single local user to use the application without setting up or signing in to an account. |
+
+### Accessibility
+
+| ID | Requirement |
+|---|---|
+| NFR-08 | The user shall be able to navigate the desktop client and complete its available application workflows using only the keyboard, without a mouse. |
+| NFR-09 | The desktop client shall display default body text at a minimum size of 12 points at 100% display scaling. |
+
+### Portability
+
+| ID | Requirement |
+|---|---|
+| NFR-10 | With Java 17 or later and Docker available, the application shall launch and support create, list, update, and delete application workflows on Windows, macOS, and Linux. |
+
 ## Out of scope
 
 - User accounts, authentication, and multi-user access.
