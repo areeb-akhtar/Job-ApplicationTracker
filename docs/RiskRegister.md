@@ -1,0 +1,18 @@
+# Risk Register
+
+| ID | Risk description | Category | Probability (Low/Medium/High) | Impact (Low/Medium/High) | Mitigation strategy | Owner (me) |
+|---|---|---|---|---|---|---|
+| R-01 | Limited JavaFX experience or setup problems could delay the desktop client and reduce time available for its features. | Knowledge gap | High | High | Build a small JavaFX launch-and-layout prototype early, document the setup steps, and resolve compatibility issues before adding workflows. | Me (Syed Areeb Akhtar) |
+| R-02 | Scope creep across the five planned features could leave core workflows incomplete by the course deadline. | Scope | Medium | High | Keep work tied to the agreed requirements, prioritize core CRUD and status tracking, and defer FR-13 and FR-14 to a later sprint as planned. | Me (Syed Areeb Akhtar) |
+| R-03 | Illness or other loss of the solo developer's available time could interrupt progress or leave knowledge gaps. | Availability | Medium | High | Keep changes small, maintain setup and progress notes, commit working increments, and reserve schedule buffer for recovery and essential fixes. | Me (Syed Areeb Akhtar) |
+| R-04 | Competing course deadlines could reduce the time available for planned project work. | Schedule | High | High | Map course deadlines at sprint planning, break work into small tasks, set realistic sprint goals, and review priorities weekly. | Me (Syed Areeb Akhtar) |
+| R-05 | Docker or PostgreSQL may not start or connect correctly on the demonstration machine. | Infrastructure | Medium | High | Test the Docker Compose setup on the demo machine before the presentation, verify database health and connection settings, and keep a concise recovery checklist. | Me (Syed Areeb Akhtar) |
+| R-06 | The JavaFX client and Spring Boot API could drift in endpoint paths, request fields, response formats, or validation behavior. | Integration | Medium | High | Define and document the API contract before wiring each workflow, use shared examples, and test client requests against the running API as features are integrated. | Me (Syed Areeb Akhtar) |
+| R-07 | Hibernate `ddl-auto=update` may alter the schema unexpectedly and cause application data loss when entities change. | Data | Medium | High | Back up the local database before schema changes, verify changes against a disposable copy, and use reviewed database migrations rather than relying on automatic updates for ongoing schema changes. | Me (Syed Areeb Akhtar) |
+| R-08 | Spring Boot or transitive dependency version incompatibilities may break the build or runtime after an upgrade. | Dependency | Medium | Medium | Pin compatible versions, use the Spring Boot dependency management, make upgrades deliberate, and run the build and tests immediately after dependency changes. | Me (Syed Areeb Akhtar) |
+| R-09 | Insufficient testing before the demo may allow defects in core workflows to go unnoticed. | Quality | Medium | High | Maintain a small acceptance checklist for CRUD, status transitions, filtering, and reminders; run automated tests and a complete manual demo rehearsal before the presentation. | Me (Syed Areeb Akhtar) |
+| R-10 | Database credentials or other secrets could be committed to the public repository. | Security | Medium | High | Use environment variables or ignored local configuration for credentials, keep only clearly marked development defaults in examples, inspect staged changes, and use a secret scan before pushing. | Me (Syed Areeb Akhtar) |
+
+## How the register is used
+
+The register is reviewed at each sprint review. Risks are reassessed for probability and impact, and mitigation strategies are updated as project circumstances or implementation decisions change.
