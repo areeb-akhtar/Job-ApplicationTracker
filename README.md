@@ -51,4 +51,16 @@ A first prototype existed, and the project was re-delivered incrementally by spr
 
 ## Running the project
 
-Coming in Sprint 1.
+Prerequisites: Java 17 or later, Maven, and Docker with the Compose plugin.
+
+From the repository root, start PostgreSQL:
+
+```shell
+docker compose up -d
+```
+
+Then run the Spring Boot backend:
+
+```shell
+mvn -f src/backend/pom.xml spring-boot:run
+```
