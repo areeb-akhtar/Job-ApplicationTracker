@@ -21,6 +21,28 @@ This backlog is derived from the [Requirements Specification](RequirementsSpecif
 | US-13 | As a job seeker, I can view summary statistics so that I can understand my application activity and interview conversion. | FR-13 | Could | 5 | Sprint 4 | Given applications with applied dates and status histories, when I view the summary, then application counts are grouped by ISO calendar week and the interview conversion rate is the percentage that reached Interview at least once. When there are no applications, the rate is 0%. |
 | US-14 | As a job seeker, I can export my applications to CSV so that I can keep or analyze a portable copy of my records. | FR-14 | Could | 3 | Sprint 4 | Given saved applications, when I export them, then I receive a UTF-8 CSV with a header and one row per application containing company, role title, current status, applied date, notes, job URL, and follow-up date. |
 
+## Traceability
+
+The table maps every functional requirement to one or more backlog stories. Non-functional requirements apply as cross-cutting quality constraints to the relevant stories and system.
+
+| Requirement | Story or stories |
+|---|---|
+| FR-01 | US-01, US-10 |
+| FR-02 | US-02, US-09 |
+| FR-03 | US-03 |
+| FR-04 | US-04, US-10 |
+| FR-05 | US-05, US-09 |
+| FR-06 | US-06 |
+| FR-07 | US-06 |
+| FR-08 | US-07, US-09 |
+| FR-09 | US-07 |
+| FR-10 | US-08 |
+| FR-11 | US-11 |
+| FR-12 | US-12 |
+| FR-13 | US-13 |
+| FR-14 | US-14 |
+| FR-15 | US-09, US-10 |
+
 ## Sprint summary
 
 | Planned sprint | Stories | Total story points |
