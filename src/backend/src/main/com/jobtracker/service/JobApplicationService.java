@@ -42,6 +42,7 @@ public class JobApplicationService {
         app.setStatus(JobStatus.APPLIED);
         app.setAppliedDate(LocalDate.now());
         app.setJobUrl(req.getJobUrl());
+        app.setNotes(req.getNotes());
 
         // Persist to database
         JobApplication saved = repository.save(app);
@@ -87,7 +88,8 @@ public class JobApplicationService {
                 a.getPosition(),
                 a.getStatus(),
                 a.getAppliedDate(),
-                a.getJobUrl()
+                a.getJobUrl(),
+                a.getNotes()
         );
     }
 }
