@@ -36,6 +36,14 @@ public class JobApplicationController {
         return service.findById(id);
     }
 
+    @PutMapping("/{id}")
+    public JobApplicationsResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody JobApplicationsRequest request
+    ) {
+        return service.update(id, request);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {

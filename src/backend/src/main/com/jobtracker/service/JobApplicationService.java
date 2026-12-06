@@ -70,6 +70,23 @@ public class JobApplicationService {
         return toResponse(app);
     }
 
+    public JobApplicationsResponse update(Long id, JobApplicationsRequest req) {
+        JobApplication app = repository.findById(id)
+                .orElseThrow(() ->
+                        new NotFoundException("Job application", id)
+                );
+
+        app.setCompany(req.getCompany().trim());
+        app.setPosition(req.getPosition().trim());
+        app.setJobUrl(req.getJobUrl());
+        app.setNotes(req.getNotes());
+        if (req.getAppliedDate() != null) {
+            app.setAppliedDate(req.getAppliedDate());
+        }
+
+        return toResponse(repository.save(app));
+    }
+
     // Delete an application
     public void delete(Long id) {
 
