@@ -1,12 +1,12 @@
-package com.jobtracker.controller;
+package jobtracker.controller;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-import com.jobtracker.dto.JobApplicationsRequest;
-import com.jobtracker.dto.JobApplicationsResponse;
-import com.jobtracker.service.JobApplicationService;
+import jobtracker.dto.JobApplicationsRequest;
+import jobtracker.dto.JobApplicationsResponse;
+import jobtracker.service.JobApplicationService;
 
 import java.util.List;
 

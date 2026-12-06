@@ -1,4 +1,4 @@
-package com.jobtracker.application;
+package jobtracker.application;
 
 public enum JobStatus {
     APPLIED,

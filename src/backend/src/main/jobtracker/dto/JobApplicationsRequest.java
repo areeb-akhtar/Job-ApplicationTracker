@@ -1,4 +1,4 @@
-package com.jobtracker.dto;
+package jobtracker.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

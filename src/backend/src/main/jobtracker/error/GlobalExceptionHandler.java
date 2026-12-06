@@ -1,4 +1,4 @@
-package com.jobtracker.error;
+package jobtracker.error;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

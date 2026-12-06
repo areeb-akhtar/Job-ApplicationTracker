@@ -1,13 +1,13 @@
-package com.jobtracker.service;
+package jobtracker.service;
 
 import org.springframework.stereotype.Service;
 
-import com.jobtracker.application.JobApplication;
-import com.jobtracker.application.JobStatus;
-import com.jobtracker.dto.JobApplicationsRequest;
-import com.jobtracker.dto.JobApplicationsResponse;
-import com.jobtracker.error.NotFoundException;
-import com.jobtracker.repository.JobApplicationRepository;
+import jobtracker.application.JobApplication;
+import jobtracker.application.JobStatus;
+import jobtracker.dto.JobApplicationsRequest;
+import jobtracker.dto.JobApplicationsResponse;
+import jobtracker.error.NotFoundException;
+import jobtracker.repository.JobApplicationRepository;
 
 import java.time.LocalDate;
 import java.util.List;

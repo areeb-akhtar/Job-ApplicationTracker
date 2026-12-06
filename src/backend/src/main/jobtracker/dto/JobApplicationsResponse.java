@@ -1,8 +1,8 @@
-package com.jobtracker.dto;
+package jobtracker.dto;
 
 import java.time.LocalDate;
 
-import com.jobtracker.application.JobStatus;
+import jobtracker.application.JobStatus;
 
 public class JobApplicationsResponse {
     private Long id;
