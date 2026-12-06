@@ -6,6 +6,7 @@ import com.jobtracker.application.JobApplication;
 import com.jobtracker.application.JobStatus;
 import com.jobtracker.dto.JobApplicationsRequest;
 import com.jobtracker.dto.JobApplicationsResponse;
+import com.jobtracker.error.InvalidStatusTransitionException;
 import com.jobtracker.error.NotFoundException;
 import com.jobtracker.repository.JobApplicationRepository;
 
@@ -84,6 +85,28 @@ public class JobApplicationService {
             app.setAppliedDate(req.getAppliedDate());
         }
 
+        return toResponse(repository.save(app));
+    }
+
+    public JobApplicationsResponse updateStatus(Long id, JobStatus newStatus) {
+        JobApplication app = repository.findById(id)
+                .orElseThrow(() ->
+                        new NotFoundException("Job application", id)
+                );
+
+        JobStatus currentStatus = app.getStatus();
+        boolean allowed = switch (currentStatus) {
+            case APPLIED -> newStatus == JobStatus.INTERVIEW || newStatus == JobStatus.REJECTED;
+            case INTERVIEW -> newStatus == JobStatus.OFFER || newStatus == JobStatus.REJECTED;
+            case OFFER, REJECTED -> false;
+        };
+        if (!allowed) {
+            throw new InvalidStatusTransitionException(
+                    "Status transition from " + currentStatus + " to " + newStatus + " is not allowed"
+            );
+        }
+
+        app.setStatus(newStatus);
         return toResponse(repository.save(app));
     }
 
