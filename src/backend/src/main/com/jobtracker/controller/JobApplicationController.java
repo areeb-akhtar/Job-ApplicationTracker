@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.jobtracker.dto.JobApplicationsRequest;
 import com.jobtracker.dto.JobApplicationsResponse;
+import com.jobtracker.dto.UpdateStatusRequest;
 import com.jobtracker.service.JobApplicationService;
 
 import java.util.List;
@@ -42,6 +43,14 @@ public class JobApplicationController {
             @Valid @RequestBody JobApplicationsRequest request
     ) {
         return service.update(id, request);
+    }
+
+    @PatchMapping("/{id}/status")
+    public JobApplicationsResponse updateStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateStatusRequest request
+    ) {
+        return service.updateStatus(id, request.getStatus());
     }
 
     @DeleteMapping("/{id}")

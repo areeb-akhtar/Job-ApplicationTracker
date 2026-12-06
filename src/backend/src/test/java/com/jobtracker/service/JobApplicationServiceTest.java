@@ -4,10 +4,13 @@ import com.jobtracker.application.JobApplication;
 import com.jobtracker.application.JobStatus;
 import com.jobtracker.dto.JobApplicationsRequest;
 import com.jobtracker.dto.JobApplicationsResponse;
+import com.jobtracker.error.InvalidStatusTransitionException;
 import com.jobtracker.error.NotFoundException;
 import com.jobtracker.repository.JobApplicationRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -113,6 +116,41 @@ class JobApplicationServiceTest {
         assertThatThrownBy(() -> service.findById(7L))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Job application with id 7 not found");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "APPLIED, INTERVIEW",
+            "APPLIED, REJECTED",
+            "INTERVIEW, OFFER",
+            "INTERVIEW, REJECTED"
+    })
+    void updateStatusAllowsConfiguredTransitions(JobStatus currentStatus, JobStatus newStatus) {
+        JobApplication existing = application(7L, currentStatus, LocalDate.of(2024, 1, 1));
+        when(repository.findById(7L)).thenReturn(Optional.of(existing));
+        when(repository.save(existing)).thenReturn(existing);
+
+        JobApplicationsResponse response = service.updateStatus(7L, newStatus);
+
+        assertThat(response.getStatus()).isEqualTo(newStatus);
+        verify(repository).save(existing);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "APPLIED, OFFER",
+            "INTERVIEW, APPLIED",
+            "OFFER, REJECTED",
+            "REJECTED, INTERVIEW"
+    })
+    void updateStatusRejectsDisallowedTransitions(JobStatus currentStatus, JobStatus newStatus) {
+        JobApplication existing = application(7L, currentStatus, LocalDate.of(2024, 1, 1));
+        when(repository.findById(7L)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.updateStatus(7L, newStatus))
+                .isInstanceOf(InvalidStatusTransitionException.class)
+                .hasMessage("Status transition from " + currentStatus + " to " + newStatus + " is not allowed");
+        verify(repository, never()).save(any(JobApplication.class));
     }
 
     private JobApplicationsRequest request(LocalDate appliedDate) {
