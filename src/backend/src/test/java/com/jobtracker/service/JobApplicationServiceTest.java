@@ -142,6 +142,62 @@ class JobApplicationServiceTest {
     }
 
     @Test
+    void findAllFiltersByStatusCaseInsensitively() {
+        JobApplication application = application(7L, JobStatus.INTERVIEW, LocalDate.of(2024, 1, 1));
+        when(repository.findByStatus(JobStatus.INTERVIEW)).thenReturn(List.of(application));
+
+        List<JobApplicationsResponse> response = service.findAll(" interview ", null, null);
+
+        assertThat(response).extracting(JobApplicationsResponse::getId).containsExactly(7L);
+        verify(repository).findByStatus(JobStatus.INTERVIEW);
+    }
+
+    @Test
+    void findAllSearchesCompanyCaseInsensitively() {
+        JobApplication application = application(7L, JobStatus.APPLIED, LocalDate.of(2024, 1, 1));
+        when(repository.findByCompanyContainingIgnoreCase("Example"))
+                .thenReturn(List.of(application));
+
+        List<JobApplicationsResponse> response = service.findAll(null, " Example ", null);
+
+        assertThat(response).extracting(JobApplicationsResponse::getId).containsExactly(7L);
+        verify(repository).findByCompanyContainingIgnoreCase("Example");
+    }
+
+    @Test
+    void findAllCombinesStatusAndCompanyFilters() {
+        JobApplication application = application(7L, JobStatus.INTERVIEW, LocalDate.of(2024, 1, 1));
+        when(repository.findByStatusAndCompanyContainingIgnoreCase(JobStatus.INTERVIEW, "Example"))
+                .thenReturn(List.of(application));
+
+        List<JobApplicationsResponse> response = service.findAll("INTERVIEW", "Example", null);
+
+        assertThat(response).extracting(JobApplicationsResponse::getId).containsExactly(7L);
+        verify(repository).findByStatusAndCompanyContainingIgnoreCase(JobStatus.INTERVIEW, "Example");
+        verify(repository, never()).findByStatus(JobStatus.INTERVIEW);
+        verify(repository, never()).findByCompanyContainingIgnoreCase("Example");
+    }
+
+    @Test
+    void findAllIgnoresSortLikeThePrototype() {
+        JobApplication first = application(7L, JobStatus.APPLIED, LocalDate.of(2024, 1, 1));
+        JobApplication second = application(8L, JobStatus.INTERVIEW, LocalDate.of(2024, 2, 1));
+        when(repository.findAll()).thenReturn(List.of(first, second));
+
+        List<JobApplicationsResponse> response = service.findAll(null, null, "company,desc");
+
+        assertThat(response).extracting(JobApplicationsResponse::getId).containsExactly(7L, 8L);
+        verify(repository).findAll();
+    }
+
+    @Test
+    void findAllRejectsInvalidStatus() {
+        assertThatThrownBy(() -> service.findAll("IN_PROGRESS", null, null))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(repository, never()).findAll();
+    }
+
+    @Test
     void getStatusHistoryReturnsOldestFirstAndCalculatesCalendarDays() {
         Instant firstChange = Instant.parse("2024-01-01T10:00:00Z");
         Instant secondChange = Instant.parse("2024-01-04T10:00:00Z");

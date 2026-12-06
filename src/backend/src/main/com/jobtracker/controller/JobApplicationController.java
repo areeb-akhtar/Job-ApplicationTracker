@@ -29,8 +29,12 @@ public class JobApplicationController {
     }
 
     @GetMapping
-    public List<JobApplicationsResponse> getAll() {
-        return service.findAll();
+    public List<JobApplicationsResponse> getAll(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String company,
+            @RequestParam(required = false) String sort
+    ) {
+        return service.findAll(status, company, sort);
     }
 
     @GetMapping("/{id}")
