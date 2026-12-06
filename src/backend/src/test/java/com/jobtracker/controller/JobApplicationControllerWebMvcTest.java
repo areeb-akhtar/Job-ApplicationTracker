@@ -3,6 +3,7 @@ package com.jobtracker.controller;
 import com.jobtracker.application.JobStatus;
 import com.jobtracker.dto.JobApplicationsRequest;
 import com.jobtracker.dto.JobApplicationsResponse;
+import com.jobtracker.dto.StatusHistoryResponse;
 import com.jobtracker.error.GlobalExceptionHandler;
 import com.jobtracker.error.InvalidStatusTransitionException;
 import com.jobtracker.error.NotFoundException;
@@ -15,13 +16,17 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -175,6 +180,44 @@ class JobApplicationControllerWebMvcTest {
                                 """))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Job application with id 99 not found"));
+    }
+
+    @Test
+    void getStatusHistoryReturnsEntriesOldestFirst() throws Exception {
+        when(service.getStatusHistory(12L)).thenReturn(List.of(
+                new StatusHistoryResponse(
+                        null,
+                        JobStatus.APPLIED,
+                        Instant.parse("2024-01-01T10:00:00Z"),
+                        3
+                ),
+                new StatusHistoryResponse(
+                        JobStatus.APPLIED,
+                        JobStatus.INTERVIEW,
+                        Instant.parse("2024-01-04T10:00:00Z"),
+                        5
+                )
+        ));
+
+        mockMvc.perform(get("/api/applications/12/history"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].fromStatus").value(nullValue()))
+                .andExpect(jsonPath("$[0].toStatus").value("APPLIED"))
+                .andExpect(jsonPath("$[0].changedAt").value("2024-01-01T10:00:00Z"))
+                .andExpect(jsonPath("$[0].daysInStatus").value(3))
+                .andExpect(jsonPath("$[1].fromStatus").value("APPLIED"))
+                .andExpect(jsonPath("$[1].toStatus").value("INTERVIEW"));
+    }
+
+    @Test
+    void getStatusHistoryMissingApplicationReturnsNotFound() throws Exception {
+        when(service.getStatusHistory(404L))
+                .thenThrow(new NotFoundException("Job application", 404L));
+
+        mockMvc.perform(get("/api/applications/404/history"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Job application with id 404 not found"));
     }
 
     private JobApplicationsResponse response(Long id, LocalDate appliedDate, String notes) {

@@ -2,12 +2,15 @@ package com.jobtracker.service;
 
 import com.jobtracker.application.JobApplication;
 import com.jobtracker.application.JobStatus;
+import com.jobtracker.application.StatusHistory;
 import com.jobtracker.dto.JobApplicationsRequest;
 import com.jobtracker.dto.JobApplicationsResponse;
+import com.jobtracker.dto.StatusHistoryResponse;
 import com.jobtracker.error.InvalidStatusTransitionException;
 import com.jobtracker.error.NotFoundException;
 import com.jobtracker.repository.JobApplicationRepository;
 import com.jobtracker.repository.StatusHistoryRepository;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,12 +19,18 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -54,6 +63,13 @@ class JobApplicationServiceTest {
         assertThat(response.getAppliedDate()).isEqualTo(LocalDate.now());
         assertThat(response.getNotes()).isEqualTo("Initial notes");
         assertThat(response.getStatus()).isEqualTo(JobStatus.APPLIED);
+
+        ArgumentCaptor<StatusHistory> historyCaptor = ArgumentCaptor.forClass(StatusHistory.class);
+        verify(statusHistoryRepository).save(historyCaptor.capture());
+        assertThat(historyCaptor.getValue().getApplication().getId()).isEqualTo(7L);
+        assertThat(historyCaptor.getValue().getFromStatus()).isNull();
+        assertThat(historyCaptor.getValue().getToStatus()).isEqualTo(JobStatus.APPLIED);
+        assertThat(historyCaptor.getValue().getChangedAt()).isNotNull();
     }
 
     @Test
@@ -101,7 +117,10 @@ class JobApplicationServiceTest {
 
         service.delete(7L);
 
-        verify(repository).deleteById(7L);
+        var inOrder = inOrder(repository, statusHistoryRepository);
+        inOrder.verify(repository).existsById(7L);
+        inOrder.verify(statusHistoryRepository).deleteByApplication_Id(7L);
+        inOrder.verify(repository).deleteById(7L);
     }
 
     @Test
@@ -122,6 +141,46 @@ class JobApplicationServiceTest {
                 .hasMessage("Job application with id 7 not found");
     }
 
+    @Test
+    void getStatusHistoryReturnsOldestFirstAndCalculatesCalendarDays() {
+        Instant firstChange = Instant.parse("2024-01-01T10:00:00Z");
+        Instant secondChange = Instant.parse("2024-01-04T10:00:00Z");
+        when(repository.existsById(7L)).thenReturn(true);
+        when(statusHistoryRepository.findByApplication_IdOrderByChangedAtAscIdAsc(7L))
+                .thenReturn(List.of(
+                        history(null, JobStatus.APPLIED, firstChange),
+                        history(JobStatus.APPLIED, JobStatus.INTERVIEW, secondChange)
+                ));
+        LocalDate today = LocalDate.now();
+
+        List<StatusHistoryResponse> response = service.getStatusHistory(7L);
+
+        assertThat(response).hasSize(2);
+        assertThat(response.get(0).getFromStatus()).isNull();
+        assertThat(response.get(0).getToStatus()).isEqualTo(JobStatus.APPLIED);
+        assertThat(response.get(0).getChangedAt()).isEqualTo(firstChange);
+        assertThat(response.get(0).getDaysInStatus()).isEqualTo(3);
+        assertThat(response.get(1).getFromStatus()).isEqualTo(JobStatus.APPLIED);
+        assertThat(response.get(1).getToStatus()).isEqualTo(JobStatus.INTERVIEW);
+        assertThat(response.get(1).getDaysInStatus()).isEqualTo(
+                ChronoUnit.DAYS.between(
+                        secondChange.atZone(ZoneId.systemDefault()).toLocalDate(),
+                        today
+                )
+        );
+    }
+
+    @Test
+    void getStatusHistoryMissingApplicationThrowsNotFound() {
+        when(repository.existsById(404L)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.getStatusHistory(404L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Job application with id 404 not found");
+        verify(statusHistoryRepository, never())
+                .findByApplication_IdOrderByChangedAtAscIdAsc(eq(404L));
+    }
+
     @ParameterizedTest
     @CsvSource({
             "APPLIED, INTERVIEW",
@@ -138,6 +197,7 @@ class JobApplicationServiceTest {
 
         assertThat(response.getStatus()).isEqualTo(newStatus);
         verify(repository).save(existing);
+        verify(statusHistoryRepository).save(any(StatusHistory.class));
     }
 
     @ParameterizedTest
@@ -155,6 +215,7 @@ class JobApplicationServiceTest {
                 .isInstanceOf(InvalidStatusTransitionException.class)
                 .hasMessage("Status transition from " + currentStatus + " to " + newStatus + " is not allowed");
         verify(repository, never()).save(any(JobApplication.class));
+        verify(statusHistoryRepository, never()).save(any(StatusHistory.class));
     }
 
     private JobApplicationsRequest request(LocalDate appliedDate) {
@@ -177,5 +238,13 @@ class JobApplicationServiceTest {
         application.setJobUrl("https://old.example/job");
         application.setNotes("Old notes");
         return application;
+    }
+
+    private StatusHistory history(JobStatus fromStatus, JobStatus toStatus, Instant changedAt) {
+        StatusHistory history = new StatusHistory();
+        history.setFromStatus(fromStatus);
+        history.setToStatus(toStatus);
+        history.setChangedAt(changedAt);
+        return history;
     }
 }
