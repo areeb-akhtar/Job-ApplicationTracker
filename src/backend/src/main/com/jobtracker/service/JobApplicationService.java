@@ -40,8 +40,9 @@ public class JobApplicationService {
 
         // Default values for new applications
         app.setStatus(JobStatus.APPLIED);
-        app.setAppliedDate(LocalDate.now());
+        app.setAppliedDate(req.getAppliedDate() == null ? LocalDate.now() : req.getAppliedDate());
         app.setJobUrl(req.getJobUrl());
+        app.setNotes(req.getNotes());
 
         // Persist to database
         JobApplication saved = repository.save(app);
@@ -69,6 +70,23 @@ public class JobApplicationService {
         return toResponse(app);
     }
 
+    public JobApplicationsResponse update(Long id, JobApplicationsRequest req) {
+        JobApplication app = repository.findById(id)
+                .orElseThrow(() ->
+                        new NotFoundException("Job application", id)
+                );
+
+        app.setCompany(req.getCompany().trim());
+        app.setPosition(req.getPosition().trim());
+        app.setJobUrl(req.getJobUrl());
+        app.setNotes(req.getNotes());
+        if (req.getAppliedDate() != null) {
+            app.setAppliedDate(req.getAppliedDate());
+        }
+
+        return toResponse(repository.save(app));
+    }
+
     // Delete an application
     public void delete(Long id) {
 
@@ -87,7 +105,8 @@ public class JobApplicationService {
                 a.getPosition(),
                 a.getStatus(),
                 a.getAppliedDate(),
-                a.getJobUrl()
+                a.getJobUrl(),
+                a.getNotes()
         );
     }
 }

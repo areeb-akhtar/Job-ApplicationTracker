@@ -27,6 +27,9 @@ public class JobApplication {
     @Column(length = 500)
     private String jobUrl;
 
+    @Column(length = 1000)
+    private String notes;
+
     public JobApplication() {}
 
 
@@ -56,6 +59,10 @@ public class JobApplication {
         return jobUrl;
     }
 
+    public String getNotes() {
+        return notes;
+    }
+
     // ===== SETTERS =====
 
     public void setId(Long id) {
@@ -80,6 +87,10 @@ public class JobApplication {
 
     public void setJobUrl(String jobUrl) {
         this.jobUrl = jobUrl;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
     }
 }
 

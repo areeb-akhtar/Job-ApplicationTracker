@@ -11,16 +11,18 @@ public class JobApplicationsResponse {
     private JobStatus status;
     private LocalDate appliedDate;
     private String jobUrl;
+    private String notes;
 
     public JobApplicationsResponse() {}
 
-    public JobApplicationsResponse(Long id, String company, String position, JobStatus status, LocalDate appliedDate, String jobUrl) {
+    public JobApplicationsResponse(Long id, String company, String position, JobStatus status, LocalDate appliedDate, String jobUrl, String notes) {
         this.id = id;
         this.company = company;
         this.position = position;
         this.status = status;
         this.appliedDate = appliedDate;
         this.jobUrl = jobUrl;
+        this.notes = notes;
     }
 
     public Long getId() { return id; }
@@ -29,4 +31,5 @@ public class JobApplicationsResponse {
     public JobStatus getStatus() { return status; }
     public LocalDate getAppliedDate() { return appliedDate; }
     public String getJobUrl() { return jobUrl; }
+    public String getNotes() { return notes; }
 }
