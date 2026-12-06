@@ -63,7 +63,7 @@ public class JobApplicationService {
 
         JobApplication app = repository.findById(id)
                 .orElseThrow(() ->
-                        new NotFoundException("Job application with id " + id + " not found")
+                        new NotFoundException("Job application", id)
                 );
 
         return toResponse(app);
@@ -73,7 +73,7 @@ public class JobApplicationService {
     public void delete(Long id) {
 
         if (!repository.existsById(id)) {
-            throw new NotFoundException("Job application with id " + id + " not found");
+            throw new NotFoundException("Job application", id);
         }
 
         repository.deleteById(id);
