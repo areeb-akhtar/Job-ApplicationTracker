@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.jobtracker.dto.JobApplicationsRequest;
 import com.jobtracker.dto.JobApplicationsResponse;
+import com.jobtracker.dto.StatusHistoryResponse;
 import com.jobtracker.dto.UpdateStatusRequest;
 import com.jobtracker.service.JobApplicationService;
 
@@ -35,6 +36,11 @@ public class JobApplicationController {
     @GetMapping("/{id}")
     public JobApplicationsResponse getById(@PathVariable Long id) {
         return service.findById(id);
+    }
+
+    @GetMapping("/{id}/history")
+    public List<StatusHistoryResponse> getStatusHistory(@PathVariable Long id) {
+        return service.getStatusHistory(id);
     }
 
     @PutMapping("/{id}")

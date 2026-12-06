@@ -7,6 +7,7 @@ import com.jobtracker.application.JobStatus;
 import com.jobtracker.application.StatusHistory;
 import com.jobtracker.dto.JobApplicationsRequest;
 import com.jobtracker.dto.JobApplicationsResponse;
+import com.jobtracker.dto.StatusHistoryResponse;
 import com.jobtracker.error.InvalidStatusTransitionException;
 import com.jobtracker.error.NotFoundException;
 import com.jobtracker.repository.JobApplicationRepository;
@@ -15,7 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /*
  * Service layer:
@@ -122,6 +126,37 @@ public class JobApplicationService {
         JobApplication saved = repository.save(app);
         recordStatusChange(saved, currentStatus, newStatus);
         return toResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StatusHistoryResponse> getStatusHistory(Long id) {
+        if (!repository.existsById(id)) {
+            throw new NotFoundException("Job application", id);
+        }
+
+        List<StatusHistory> history = statusHistoryRepository
+                .findByApplication_IdOrderByChangedAtAscIdAsc(id);
+        Instant now = Instant.now();
+        ZoneId zone = ZoneId.systemDefault();
+
+        return IntStream.range(0, history.size())
+                .mapToObj(index -> {
+                    StatusHistory entry = history.get(index);
+                    Instant nextChange = index + 1 < history.size()
+                            ? history.get(index + 1).getChangedAt()
+                            : now;
+                    long daysInStatus = ChronoUnit.DAYS.between(
+                            entry.getChangedAt().atZone(zone).toLocalDate(),
+                            nextChange.atZone(zone).toLocalDate()
+                    );
+                    return new StatusHistoryResponse(
+                            entry.getFromStatus(),
+                            entry.getToStatus(),
+                            entry.getChangedAt(),
+                            daysInStatus
+                    );
+                })
+                .toList();
     }
 
     // Delete an application
