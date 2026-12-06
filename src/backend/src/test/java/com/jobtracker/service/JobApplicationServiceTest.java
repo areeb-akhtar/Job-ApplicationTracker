@@ -7,6 +7,7 @@ import com.jobtracker.dto.JobApplicationsResponse;
 import com.jobtracker.error.InvalidStatusTransitionException;
 import com.jobtracker.error.NotFoundException;
 import com.jobtracker.repository.JobApplicationRepository;
+import com.jobtracker.repository.StatusHistoryRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,6 +31,9 @@ class JobApplicationServiceTest {
 
     @Mock
     private JobApplicationRepository repository;
+
+    @Mock
+    private StatusHistoryRepository statusHistoryRepository;
 
     @InjectMocks
     private JobApplicationService service;
