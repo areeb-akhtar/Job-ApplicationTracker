@@ -64,3 +64,11 @@ Then run the Spring Boot backend:
 ```shell
 mvn -f src/backend/pom.xml spring-boot:run
 ```
+
+## Running the client
+
+With the backend running at `http://localhost:8080`, start the JavaFX desktop client from the repository root:
+
+```shell
+mvn -f src/client/pom.xml javafx:run
+```
