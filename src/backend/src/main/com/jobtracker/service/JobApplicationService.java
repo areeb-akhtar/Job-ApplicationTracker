@@ -1,13 +1,13 @@
-package jobtracker.service;
+package com.jobtracker.service;
 
 import org.springframework.stereotype.Service;
 
-import jobtracker.application.JobApplication;
-import jobtracker.application.JobStatus;
-import jobtracker.dto.JobApplicationsRequest;
-import jobtracker.dto.JobApplicationsResponse;
-import jobtracker.error.NotFoundException;
-import jobtracker.repository.JobApplicationRepository;
+import com.jobtracker.application.JobApplication;
+import com.jobtracker.application.JobStatus;
+import com.jobtracker.dto.JobApplicationsRequest;
+import com.jobtracker.dto.JobApplicationsResponse;
+import com.jobtracker.error.NotFoundException;
+import com.jobtracker.repository.JobApplicationRepository;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -63,7 +63,7 @@ public class JobApplicationService {
 
         JobApplication app = repository.findById(id)
                 .orElseThrow(() ->
-                        new NotFoundException("Job application with id " + id + " not found")
+                        new NotFoundException("Job application", id)
                 );
 
         return toResponse(app);
@@ -73,7 +73,7 @@ public class JobApplicationService {
     public void delete(Long id) {
 
         if (!repository.existsById(id)) {
-            throw new NotFoundException("Job application with id " + id + " not found");
+            throw new NotFoundException("Job application", id);
         }
 
         repository.deleteById(id);
