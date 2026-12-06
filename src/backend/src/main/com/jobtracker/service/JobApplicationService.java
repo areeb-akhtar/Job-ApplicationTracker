@@ -40,7 +40,7 @@ public class JobApplicationService {
 
         // Default values for new applications
         app.setStatus(JobStatus.APPLIED);
-        app.setAppliedDate(LocalDate.now());
+        app.setAppliedDate(req.getAppliedDate() == null ? LocalDate.now() : req.getAppliedDate());
         app.setJobUrl(req.getJobUrl());
         app.setNotes(req.getNotes());
 
