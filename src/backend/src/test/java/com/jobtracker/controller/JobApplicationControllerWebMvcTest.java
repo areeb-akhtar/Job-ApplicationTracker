@@ -118,6 +118,65 @@ class JobApplicationControllerWebMvcTest {
     }
 
     @Test
+    void getAllWithStatusFilterReturnsMatchingApplications() throws Exception {
+        when(service.findAll("INTERVIEW", null, null))
+                .thenReturn(List.of(response(12L, JobStatus.INTERVIEW, LocalDate.now(), null)));
+
+        mockMvc.perform(get("/api/applications").param("status", "INTERVIEW"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].status").value("INTERVIEW"));
+    }
+
+    @Test
+    void getAllWithCompanySearchReturnsMatchingApplications() throws Exception {
+        when(service.findAll(null, "example", null))
+                .thenReturn(List.of(response(12L, LocalDate.now(), null)));
+
+        mockMvc.perform(get("/api/applications").param("company", "example"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].company").value("Example Co"));
+    }
+
+    @Test
+    void getAllWithSortKeepsPrototypeOrder() throws Exception {
+        when(service.findAll(null, null, "company,desc"))
+                .thenReturn(List.of(
+                        response(12L, LocalDate.now(), null),
+                        response(13L, LocalDate.now(), null)
+                ));
+
+        mockMvc.perform(get("/api/applications").param("sort", "company,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(12))
+                .andExpect(jsonPath("$[1].id").value(13));
+    }
+
+    @Test
+    void getAllCombinesStatusCompanyAndSortParameters() throws Exception {
+        when(service.findAll("INTERVIEW", "Example", "appliedDate,desc"))
+                .thenReturn(List.of(response(12L, JobStatus.INTERVIEW, LocalDate.now(), null)));
+
+        mockMvc.perform(get("/api/applications")
+                        .param("status", "INTERVIEW")
+                        .param("company", "Example")
+                        .param("sort", "appliedDate,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].status").value("INTERVIEW"));
+    }
+
+    @Test
+    void getAllWithInvalidStatusReturnsBadRequest() throws Exception {
+        when(service.findAll("IN_PROGRESS", null, null))
+                .thenThrow(new IllegalArgumentException("No enum constant JobStatus.IN_PROGRESS"));
+
+        mockMvc.perform(get("/api/applications").param("status", "IN_PROGRESS"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void patchStatusReturnsUpdatedStatus() throws Exception {
         when(service.updateStatus(12L, JobStatus.INTERVIEW))
                 .thenReturn(response(12L, JobStatus.INTERVIEW, LocalDate.now(), "Initial notes"));

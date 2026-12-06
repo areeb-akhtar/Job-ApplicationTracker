@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.IntStream;
 
 /*
@@ -67,8 +68,24 @@ public class JobApplicationService {
     }
 
     // Fetch all applications
-    public List<JobApplicationsResponse> findAll() {
-        List<JobApplication> apps = repository.findAll();
+    public List<JobApplicationsResponse> findAll(String status, String company, String sort) {
+        JobStatus statusFilter = status == null || status.isBlank()
+                ? null
+                : JobStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
+        String companyFilter = company == null || company.isBlank() ? null : company.trim();
+
+        List<JobApplication> apps;
+        if (statusFilter != null && companyFilter != null) {
+            apps = repository.findByStatusAndCompanyContainingIgnoreCase(statusFilter, companyFilter);
+        } else if (statusFilter != null) {
+            apps = repository.findByStatus(statusFilter);
+        } else if (companyFilter != null) {
+            apps = repository.findByCompanyContainingIgnoreCase(companyFilter);
+        } else {
+            apps = repository.findAll();
+        }
+
+        // The prototype accepts sort but does not apply it; preserve that behavior.
         // Convert entities to response DTOs
         return apps.stream()
                 .map(this::toResponse)
