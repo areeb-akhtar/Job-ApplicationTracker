@@ -1,9 +1,9 @@
-package com.jobtracker.repository;
+package jobtracker.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.jobtracker.application.JobApplication;
-import com.jobtracker.application.JobStatus;
+import jobtracker.application.JobApplication;
+import jobtracker.application.JobStatus;
 
 import java.util.List;
 

@@ -1,0 +1,93 @@
+package jobtracker.service;
+
+import org.springframework.stereotype.Service;
+
+import jobtracker.application.JobApplication;
+import jobtracker.application.JobStatus;
+import jobtracker.dto.JobApplicationsRequest;
+import jobtracker.dto.JobApplicationsResponse;
+import jobtracker.error.NotFoundException;
+import jobtracker.repository.JobApplicationRepository;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/*
+ * Service layer:
+ * - holds business logic
+ * - talks to repositories
+ * - used by controllers
+ */
+@Service
+public class JobApplicationService {
+
+    // Repository handles all DB operations
+    private final JobApplicationRepository repository;
+
+    // Constructor injection by Spring
+    public JobApplicationService(JobApplicationRepository repository) {
+        this.repository = repository;
+    }
+
+    // Create a new job application
+    public JobApplicationsResponse create(JobApplicationsRequest req) {
+
+        JobApplication app = new JobApplication();
+
+        // Copy validated input into entity
+        app.setCompany(req.getCompany().trim());
+        app.setPosition(req.getPosition().trim());
+
+        // Default values for new applications
+        app.setStatus(JobStatus.APPLIED);
+        app.setAppliedDate(LocalDate.now());
+        app.setJobUrl(req.getJobUrl());
+
+        // Persist to database
+        JobApplication saved = repository.save(app);
+
+        return toResponse(saved);
+    }
+
+    // Fetch all applications
+    public List<JobApplicationsResponse> findAll() {
+        List<JobApplication> apps = repository.findAll();
+        // Convert entities to response DTOs
+        return apps.stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    // Fetch a single application by ID
+    public JobApplicationsResponse findById(Long id) {
+
+        JobApplication app = repository.findById(id)
+                .orElseThrow(() ->
+                        new NotFoundException("Job application with id " + id + " not found")
+                );
+
+        return toResponse(app);
+    }
+
+    // Delete an application
+    public void delete(Long id) {
+
+        if (!repository.existsById(id)) {
+            throw new NotFoundException("Job application with id " + id + " not found");
+        }
+
+        repository.deleteById(id);
+    }
+
+    // Map entity to response DTO
+    private JobApplicationsResponse toResponse(JobApplication a) {
+        return new JobApplicationsResponse(
+                a.getId(),
+                a.getCompany(),
+                a.getPosition(),
+                a.getStatus(),
+                a.getAppliedDate(),
+                a.getJobUrl()
+        );
+    }
+}
