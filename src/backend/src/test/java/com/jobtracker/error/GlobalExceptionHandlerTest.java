@@ -1,4 +1,4 @@
-package jobtracker.error;
+package com.jobtracker.error;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;

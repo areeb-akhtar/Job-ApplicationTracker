@@ -1,4 +1,4 @@
-package jobtracker.error;
+package com.jobtracker.error;
 
 public class NotFoundException extends RuntimeException {
     public NotFoundException(String message) {

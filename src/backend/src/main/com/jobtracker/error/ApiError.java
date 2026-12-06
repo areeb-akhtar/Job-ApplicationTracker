@@ -1,4 +1,4 @@
-package jobtracker.error;
+package com.jobtracker.error;
 
 import java.time.Instant;
 import java.util.Map;

@@ -1,4 +1,4 @@
-package jobtracker.application;
+package com.jobtracker.application;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
