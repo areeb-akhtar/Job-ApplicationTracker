@@ -4,6 +4,7 @@ import com.jobtracker.application.JobStatus;
 import com.jobtracker.dto.JobApplicationsRequest;
 import com.jobtracker.dto.JobApplicationsResponse;
 import com.jobtracker.error.GlobalExceptionHandler;
+import com.jobtracker.error.InvalidStatusTransitionException;
 import com.jobtracker.error.NotFoundException;
 import com.jobtracker.service.JobApplicationService;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -110,12 +112,86 @@ class JobApplicationControllerWebMvcTest {
                 .andExpect(jsonPath("$.message").value("Job application with id 99 not found"));
     }
 
+    @Test
+    void patchStatusReturnsUpdatedStatus() throws Exception {
+        when(service.updateStatus(12L, JobStatus.INTERVIEW))
+                .thenReturn(response(12L, JobStatus.INTERVIEW, LocalDate.now(), "Initial notes"));
+
+        mockMvc.perform(patch("/api/applications/12/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "status": "INTERVIEW"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("INTERVIEW"));
+    }
+
+    @Test
+    void patchStatusDisallowedTransitionReturnsConflict() throws Exception {
+        when(service.updateStatus(12L, JobStatus.OFFER))
+                .thenThrow(new InvalidStatusTransitionException(
+                        "Status transition from APPLIED to OFFER is not allowed"
+                ));
+
+        mockMvc.perform(patch("/api/applications/12/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "status": "OFFER"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(
+                        "Status transition from APPLIED to OFFER is not allowed"
+                ));
+    }
+
+    @Test
+    void patchStatusMissingValueReturnsBadRequest() throws Exception {
+        mockMvc.perform(patch("/api/applications/12/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "status": null
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.status").exists());
+    }
+
+    @Test
+    void patchStatusMissingApplicationReturnsNotFound() throws Exception {
+        when(service.updateStatus(99L, JobStatus.INTERVIEW))
+                .thenThrow(new NotFoundException("Job application", 99L));
+
+        mockMvc.perform(patch("/api/applications/99/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "status": "INTERVIEW"
+                                }
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Job application with id 99 not found"));
+    }
+
     private JobApplicationsResponse response(Long id, LocalDate appliedDate, String notes) {
+        return response(id, JobStatus.APPLIED, appliedDate, notes);
+    }
+
+    private JobApplicationsResponse response(
+            Long id,
+            JobStatus status,
+            LocalDate appliedDate,
+            String notes
+    ) {
         return new JobApplicationsResponse(
                 id,
                 "Example Co",
                 "Engineer",
-                JobStatus.APPLIED,
+                status,
                 appliedDate,
                 "https://example.test/job",
                 notes
