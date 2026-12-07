@@ -10,7 +10,10 @@ import com.jobtracker.dto.StatusHistoryResponse;
 import com.jobtracker.dto.UpdateStatusRequest;
 import com.jobtracker.service.JobApplicationService;
 
+import java.time.LocalDate;
 import java.util.List;
+
+import org.springframework.format.annotation.DateTimeFormat;
 
 @RestController
 @RequestMapping("/api/applications")
@@ -32,9 +35,14 @@ public class JobApplicationController {
     public List<JobApplicationsResponse> getAll(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String company,
-            @RequestParam(required = false) String sort
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate appliedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate appliedTo
     ) {
-        return service.findAll(status, company, sort);
+        if (appliedFrom == null && appliedTo == null) {
+            return service.findAll(status, company, sort);
+        }
+        return service.findAll(status, company, sort, appliedFrom, appliedTo);
     }
 
     @GetMapping("/{id}")
