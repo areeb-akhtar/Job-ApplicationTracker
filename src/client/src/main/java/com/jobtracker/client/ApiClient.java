@@ -1,6 +1,8 @@
 package com.jobtracker.client;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -14,6 +16,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class ApiClient {
 
@@ -36,12 +39,50 @@ public class ApiClient {
                 .GET()
                 .build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new IOException("Backend returned HTTP " + response.statusCode());
-        }
+        requireSuccess(response);
 
         return objectMapper.readValue(response.body(), new TypeReference<>() {});
+    }
+
+    public JobApplication updateStatus(Long id, String status) throws IOException, InterruptedException {
+        String requestBody = objectMapper.writeValueAsString(Map.of("status", status));
+        HttpRequest request = HttpRequest.newBuilder(URI.create(APPLICATIONS_URL + "/" + id + "/status"))
+                .header("Accept", "application/json")
+                .header("Content-Type", "application/json")
+                .method("PATCH", HttpRequest.BodyPublishers.ofString(requestBody))
+                .build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        requireSuccess(response);
+        return objectMapper.readValue(response.body(), JobApplication.class);
+    }
+
+    public List<StatusHistoryEntry> listStatusHistory(Long id) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(APPLICATIONS_URL + "/" + id + "/history"))
+                .header("Accept", "application/json")
+                .GET()
+                .build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        requireSuccess(response);
+        return objectMapper.readValue(response.body(), new TypeReference<>() {});
+    }
+
+    private void requireSuccess(HttpResponse<String> response) throws IOException {
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new IOException(backendErrorMessage(response));
+        }
+    }
+
+    private String backendErrorMessage(HttpResponse<String> response) {
+        try {
+            JsonNode body = objectMapper.readTree(response.body());
+            String message = body.path("message").asText();
+            if (!message.isBlank()) {
+                return message;
+            }
+        } catch (JsonProcessingException ignored) {
+            return "Backend returned HTTP " + response.statusCode();
+        }
+        return "Backend returned HTTP " + response.statusCode();
     }
 
     private URI buildUri(String status, String company) {
