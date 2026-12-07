@@ -22,6 +22,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 public class ApiClient {
 
     private static final String APPLICATIONS_URL = "http://localhost:8080/api/applications";
+    private static final String REMINDERS_URL = "http://localhost:8080/api/reminders";
 
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
@@ -62,6 +63,28 @@ public class ApiClient {
         return objectMapper.readValue(response.body(), JobApplication.class);
     }
 
+    public JobApplication createApplication(CreateApplicationRequest application)
+            throws IOException, InterruptedException {
+        String requestBody = objectMapper.writeValueAsString(application);
+        HttpRequest request = HttpRequest.newBuilder(URI.create(APPLICATIONS_URL))
+                .header("Accept", "application/json")
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                .build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        requireSuccess(response);
+        return objectMapper.readValue(response.body(), JobApplication.class);
+    }
+
+    public void deleteApplication(Long id) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(APPLICATIONS_URL + "/" + id))
+                .header("Accept", "application/json")
+                .DELETE()
+                .build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        requireSuccess(response);
+    }
+
     public List<StatusHistoryEntry> listStatusHistory(Long id) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(APPLICATIONS_URL + "/" + id + "/history"))
                 .header("Accept", "application/json")
@@ -70,6 +93,16 @@ public class ApiClient {
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         requireSuccess(response);
         return objectMapper.readValue(response.body(), new TypeReference<>() {});
+    }
+
+    public RemindersResponse listReminders() throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(REMINDERS_URL))
+                .header("Accept", "application/json")
+                .GET()
+                .build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        requireSuccess(response);
+        return objectMapper.readValue(response.body(), RemindersResponse.class);
     }
 
     private void requireSuccess(HttpResponse<String> response) throws IOException {

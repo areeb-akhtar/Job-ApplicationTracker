@@ -3,6 +3,7 @@ package com.jobtracker.controller;
 import com.jobtracker.application.JobStatus;
 import com.jobtracker.dto.JobApplicationsRequest;
 import com.jobtracker.dto.JobApplicationsResponse;
+import com.jobtracker.dto.RemindersResponse;
 import com.jobtracker.dto.StatusHistoryResponse;
 import com.jobtracker.error.GlobalExceptionHandler;
 import com.jobtracker.error.InvalidStatusTransitionException;
@@ -15,14 +16,17 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -31,7 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(JobApplicationController.class)
+@WebMvcTest({JobApplicationController.class, ReminderController.class})
 @Import(GlobalExceptionHandler.class)
 class JobApplicationControllerWebMvcTest {
 
@@ -44,7 +48,7 @@ class JobApplicationControllerWebMvcTest {
     @Test
     void createReturnsCreated() throws Exception {
         when(service.create(any(JobApplicationsRequest.class)))
-                .thenReturn(response(12L, LocalDate.now(), "Initial notes"));
+                .thenReturn(response(12L, LocalDate.now(), LocalDate.of(2026, 12, 10), "Initial notes"));
 
         mockMvc.perform(post("/api/applications")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -52,18 +56,30 @@ class JobApplicationControllerWebMvcTest {
                                 {
                                   "company": "Example Co",
                                   "position": "Engineer",
-                                  "notes": "Initial notes"
+                                  "notes": "Initial notes",
+                                  "followUpDate": "2026-12-10"
                                 }
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(12))
-                .andExpect(jsonPath("$.notes").value("Initial notes"));
+                .andExpect(jsonPath("$.notes").value("Initial notes"))
+                .andExpect(jsonPath("$.followUpDate").value("2026-12-10"));
+
+        ArgumentCaptor<JobApplicationsRequest> requestCaptor =
+                ArgumentCaptor.forClass(JobApplicationsRequest.class);
+        verify(service).create(requestCaptor.capture());
+        assertThat(requestCaptor.getValue().getFollowUpDate()).isEqualTo(LocalDate.of(2026, 12, 10));
     }
 
     @Test
     void updateReturnsOk() throws Exception {
         when(service.update(eq(12L), any(JobApplicationsRequest.class)))
-                .thenReturn(response(12L, LocalDate.of(2024, 2, 1), "Updated notes"));
+                .thenReturn(response(
+                        12L,
+                        LocalDate.of(2024, 2, 1),
+                        LocalDate.of(2024, 2, 15),
+                        "Updated notes"
+                ));
 
         mockMvc.perform(put("/api/applications/12")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -72,12 +88,14 @@ class JobApplicationControllerWebMvcTest {
                                   "company": "Example Co",
                                   "position": "Engineer",
                                   "appliedDate": "2024-02-01",
-                                  "notes": "Updated notes"
+                                  "notes": "Updated notes",
+                                  "followUpDate": "2024-02-15"
                                 }
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.appliedDate").value("2024-02-01"))
-                .andExpect(jsonPath("$.notes").value("Updated notes"));
+                .andExpect(jsonPath("$.notes").value("Updated notes"))
+                .andExpect(jsonPath("$.followUpDate").value("2024-02-15"));
     }
 
     @Test
@@ -210,6 +228,22 @@ class JobApplicationControllerWebMvcTest {
     }
 
     @Test
+    void getRemindersSeparatesOverdueAndUpcomingApplications() throws Exception {
+        LocalDate today = LocalDate.now();
+        when(service.getReminders()).thenReturn(new RemindersResponse(
+                List.of(response(12L, today.minusDays(1), today.minusDays(1), null)),
+                List.of(response(13L, today, today, null))
+        ));
+
+        mockMvc.perform(get("/api/reminders"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overdue.length()").value(1))
+                .andExpect(jsonPath("$.overdue[0].followUpDate").value(today.minusDays(1).toString()))
+                .andExpect(jsonPath("$.upcoming.length()").value(1))
+                .andExpect(jsonPath("$.upcoming[0].followUpDate").value(today.toString()));
+    }
+
+    @Test
     void getAllWithInvalidStatusReturnsBadRequest() throws Exception {
         when(service.findAll("IN_PROGRESS", null, null))
                 .thenThrow(new IllegalArgumentException("No enum constant JobStatus.IN_PROGRESS"));
@@ -323,6 +357,24 @@ class JobApplicationControllerWebMvcTest {
 
     private JobApplicationsResponse response(Long id, LocalDate appliedDate, String notes) {
         return response(id, JobStatus.APPLIED, appliedDate, notes);
+    }
+
+    private JobApplicationsResponse response(
+            Long id,
+            LocalDate appliedDate,
+            LocalDate followUpDate,
+            String notes
+    ) {
+        return new JobApplicationsResponse(
+                id,
+                "Example Co",
+                "Engineer",
+                JobStatus.APPLIED,
+                appliedDate,
+                followUpDate,
+                "https://example.test/job",
+                notes
+        );
     }
 
     private JobApplicationsResponse response(

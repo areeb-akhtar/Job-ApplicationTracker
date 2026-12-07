@@ -5,6 +5,7 @@ import com.jobtracker.application.JobStatus;
 import com.jobtracker.application.StatusHistory;
 import com.jobtracker.dto.JobApplicationsRequest;
 import com.jobtracker.dto.JobApplicationsResponse;
+import com.jobtracker.dto.RemindersResponse;
 import com.jobtracker.dto.StatusHistoryResponse;
 import com.jobtracker.error.InvalidStatusTransitionException;
 import com.jobtracker.error.NotFoundException;
@@ -50,6 +51,7 @@ class JobApplicationServiceTest {
     @Test
     void createDefaultsAppliedDateAndMapsNotes() {
         JobApplicationsRequest request = request(null);
+        request.setFollowUpDate(LocalDate.of(2024, 1, 6));
         when(repository.save(any(JobApplication.class))).thenAnswer(invocation -> {
             JobApplication application = invocation.getArgument(0);
             application.setId(7L);
@@ -63,6 +65,7 @@ class JobApplicationServiceTest {
         assertThat(response.getAppliedDate()).isEqualTo(LocalDate.now());
         assertThat(response.getNotes()).isEqualTo("Initial notes");
         assertThat(response.getStatus()).isEqualTo(JobStatus.APPLIED);
+        assertThat(response.getFollowUpDate()).isEqualTo(LocalDate.of(2024, 1, 6));
 
         ArgumentCaptor<StatusHistory> historyCaptor = ArgumentCaptor.forClass(StatusHistory.class);
         verify(statusHistoryRepository).save(historyCaptor.capture());
@@ -76,6 +79,7 @@ class JobApplicationServiceTest {
     void updateChangesEditableFieldsAndPreservesStatus() {
         JobApplication existing = application(7L, JobStatus.INTERVIEW, LocalDate.of(2024, 1, 1));
         JobApplicationsRequest request = request(LocalDate.of(2024, 2, 1));
+        request.setFollowUpDate(LocalDate.of(2024, 2, 15));
         when(repository.findById(7L)).thenReturn(Optional.of(existing));
         when(repository.save(existing)).thenReturn(existing);
 
@@ -86,6 +90,7 @@ class JobApplicationServiceTest {
         assertThat(response.getJobUrl()).isEqualTo("https://example.test/job");
         assertThat(response.getNotes()).isEqualTo("Initial notes");
         assertThat(response.getAppliedDate()).isEqualTo(LocalDate.of(2024, 2, 1));
+        assertThat(response.getFollowUpDate()).isEqualTo(LocalDate.of(2024, 2, 15));
         assertThat(response.getStatus()).isEqualTo(JobStatus.INTERVIEW);
         verify(repository).save(existing);
     }
@@ -99,6 +104,18 @@ class JobApplicationServiceTest {
         JobApplicationsResponse response = service.update(7L, request(null));
 
         assertThat(response.getAppliedDate()).isEqualTo(LocalDate.of(2024, 1, 1));
+    }
+
+    @Test
+    void updatePreservesFollowUpDateWhenOmitted() {
+        JobApplication existing = application(7L, JobStatus.APPLIED, LocalDate.of(2024, 1, 1));
+        existing.setFollowUpDate(LocalDate.of(2024, 1, 15));
+        when(repository.findById(7L)).thenReturn(Optional.of(existing));
+        when(repository.save(existing)).thenReturn(existing);
+
+        JobApplicationsResponse response = service.update(7L, request(null));
+
+        assertThat(response.getFollowUpDate()).isEqualTo(LocalDate.of(2024, 1, 15));
     }
 
     @Test
@@ -233,6 +250,31 @@ class JobApplicationServiceTest {
         assertThatThrownBy(() -> service.findAll("IN_PROGRESS", null, null))
                 .isInstanceOf(IllegalArgumentException.class);
         verify(repository, never()).findAll();
+    }
+
+    @Test
+    void getRemindersIncludesTodayAsUpcomingAndExcludesApplicationsWithoutDates() {
+        LocalDate today = LocalDate.now();
+        JobApplication overdue = application(7L, JobStatus.APPLIED, today.minusDays(1));
+        overdue.setFollowUpDate(today.minusDays(1));
+        JobApplication dueToday = application(8L, JobStatus.INTERVIEW, today);
+        dueToday.setFollowUpDate(today);
+        JobApplication future = application(9L, JobStatus.OFFER, today);
+        future.setFollowUpDate(today.plusDays(2));
+        when(repository.findByFollowUpDateBeforeOrderByFollowUpDateAsc(today))
+                .thenReturn(List.of(overdue));
+        when(repository.findByFollowUpDateGreaterThanEqualOrderByFollowUpDateAsc(today))
+                .thenReturn(List.of(dueToday, future));
+
+        RemindersResponse response = service.getReminders();
+
+        assertThat(response.overdue()).extracting(JobApplicationsResponse::getId).containsExactly(7L);
+        assertThat(response.upcoming()).extracting(JobApplicationsResponse::getId).containsExactly(8L, 9L);
+        assertThat(response.upcoming())
+                .extracting(JobApplicationsResponse::getFollowUpDate)
+                .containsExactly(today, today.plusDays(2));
+        verify(repository).findByFollowUpDateBeforeOrderByFollowUpDateAsc(today);
+        verify(repository).findByFollowUpDateGreaterThanEqualOrderByFollowUpDateAsc(today);
     }
 
     @Test

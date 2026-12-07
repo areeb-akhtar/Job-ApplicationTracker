@@ -9,6 +9,7 @@ public record JobApplication(
         String status,
         LocalDate appliedDate,
         String jobUrl,
-        String notes
+        String notes,
+        LocalDate followUpDate
 ) {
 }
