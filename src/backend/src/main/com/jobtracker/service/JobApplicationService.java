@@ -7,6 +7,7 @@ import com.jobtracker.application.JobStatus;
 import com.jobtracker.application.StatusHistory;
 import com.jobtracker.dto.JobApplicationsRequest;
 import com.jobtracker.dto.JobApplicationsResponse;
+import com.jobtracker.dto.RemindersResponse;
 import com.jobtracker.dto.StatusHistoryResponse;
 import com.jobtracker.error.InvalidStatusTransitionException;
 import com.jobtracker.error.NotFoundException;
@@ -57,6 +58,7 @@ public class JobApplicationService {
         // Default values for new applications
         app.setStatus(JobStatus.APPLIED);
         app.setAppliedDate(req.getAppliedDate() == null ? LocalDate.now() : req.getAppliedDate());
+        app.setFollowUpDate(req.getFollowUpDate());
         app.setJobUrl(req.getJobUrl());
         app.setNotes(req.getNotes());
 
@@ -134,8 +136,27 @@ public class JobApplicationService {
         if (req.getAppliedDate() != null) {
             app.setAppliedDate(req.getAppliedDate());
         }
+        if (req.getFollowUpDate() != null) {
+            app.setFollowUpDate(req.getFollowUpDate());
+        }
 
         return toResponse(repository.save(app));
+    }
+
+    @Transactional(readOnly = true)
+    public RemindersResponse getReminders() {
+        LocalDate today = LocalDate.now();
+        List<JobApplicationsResponse> overdue = repository
+                .findByFollowUpDateBeforeOrderByFollowUpDateAsc(today)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+        List<JobApplicationsResponse> upcoming = repository
+                .findByFollowUpDateGreaterThanEqualOrderByFollowUpDateAsc(today)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+        return new RemindersResponse(overdue, upcoming);
     }
 
     @Transactional
@@ -223,6 +244,7 @@ public class JobApplicationService {
                 a.getPosition(),
                 a.getStatus(),
                 a.getAppliedDate(),
+                a.getFollowUpDate(),
                 a.getJobUrl(),
                 a.getNotes()
         );

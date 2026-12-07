@@ -24,6 +24,8 @@ public class JobApplication {
     @Column(nullable = false)
     private LocalDate appliedDate;
 
+    private LocalDate followUpDate;
+
     @Column(length = 500)
     private String jobUrl;
 
@@ -55,6 +57,10 @@ public class JobApplication {
         return appliedDate;
     }
 
+    public LocalDate getFollowUpDate() {
+        return followUpDate;
+    }
+
     public String getJobUrl() {
         return jobUrl;
     }
@@ -83,6 +89,10 @@ public class JobApplication {
 
     public void setAppliedDate(LocalDate appliedDate) {
         this.appliedDate = appliedDate;
+    }
+
+    public void setFollowUpDate(LocalDate followUpDate) {
+        this.followUpDate = followUpDate;
     }
 
     public void setJobUrl(String jobUrl) {

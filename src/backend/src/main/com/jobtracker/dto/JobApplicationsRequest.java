@@ -25,15 +25,19 @@ public class JobApplicationsRequest {
     @PastOrPresent(message = "appliedDate must be today or earlier")
     private LocalDate appliedDate;
 
+    private LocalDate followUpDate;
+
     public String getCompany() { return company; }
     public String getPosition() { return position; }
     public String getJobUrl() { return jobUrl; }
     public String getNotes() { return notes; }
     public LocalDate getAppliedDate() { return appliedDate; }
+    public LocalDate getFollowUpDate() { return followUpDate; }
 
     public void setCompany(String company) { this.company = company; }
     public void setPosition(String position) { this.position = position; }
     public void setJobUrl(String jobUrl) { this.jobUrl = jobUrl; }
     public void setNotes(String notes) { this.notes = notes; }
     public void setAppliedDate(LocalDate appliedDate) { this.appliedDate = appliedDate; }
+    public void setFollowUpDate(LocalDate followUpDate) { this.followUpDate = followUpDate; }
 }
