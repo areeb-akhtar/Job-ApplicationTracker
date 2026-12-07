@@ -1,12 +1,5 @@
 package com.jobtracker.client;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -14,9 +7,17 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 public class ApiClient {
 
@@ -32,9 +33,14 @@ public class ApiClient {
                 .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
     }
 
-    public List<JobApplication> listApplications(String status, String company)
+    public List<JobApplication> listApplications(
+            String status,
+            String company,
+            LocalDate appliedFrom,
+            LocalDate appliedTo
+    )
             throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder(buildUri(status, company))
+        HttpRequest request = HttpRequest.newBuilder(buildUri(status, company, appliedFrom, appliedTo))
                 .header("Accept", "application/json")
                 .GET()
                 .build();
@@ -85,10 +91,12 @@ public class ApiClient {
         return "Backend returned HTTP " + response.statusCode();
     }
 
-    private URI buildUri(String status, String company) {
+    private URI buildUri(String status, String company, LocalDate appliedFrom, LocalDate appliedTo) {
         List<String> parameters = new ArrayList<>();
         addParameter(parameters, "status", status);
         addParameter(parameters, "company", company);
+        addParameter(parameters, "appliedFrom", appliedFrom == null ? null : appliedFrom.toString());
+        addParameter(parameters, "appliedTo", appliedTo == null ? null : appliedTo.toString());
         String query = parameters.isEmpty() ? "" : "?" + String.join("&", parameters);
         return URI.create(APPLICATIONS_URL + query);
     }

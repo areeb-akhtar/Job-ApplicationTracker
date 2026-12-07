@@ -168,6 +168,48 @@ class JobApplicationControllerWebMvcTest {
     }
 
     @Test
+    void getAllPassesInclusiveDateParametersAlongsideExistingFilters() throws Exception {
+        LocalDate appliedFrom = LocalDate.of(2024, 1, 1);
+        LocalDate appliedTo = LocalDate.of(2024, 1, 31);
+        when(service.findAll("INTERVIEW", "Example", "appliedDate,desc", appliedFrom, appliedTo))
+                .thenReturn(List.of(response(12L, JobStatus.INTERVIEW, appliedFrom, null)));
+
+        mockMvc.perform(get("/api/applications")
+                        .param("status", "INTERVIEW")
+                        .param("company", "Example")
+                        .param("sort", "appliedDate,desc")
+                        .param("appliedFrom", appliedFrom.toString())
+                        .param("appliedTo", appliedTo.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].appliedDate").value("2024-01-01"));
+    }
+
+    @Test
+    void getAllWithInvalidAppliedDateReturnsBadRequest() throws Exception {
+        mockMvc.perform(get("/api/applications").param("appliedFrom", "not-a-date"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid value for parameter 'appliedFrom'"));
+    }
+
+    @Test
+    void getAllWithReversedDateRangeReturnsBadRequest() throws Exception {
+        when(service.findAll(
+                null,
+                null,
+                null,
+                LocalDate.of(2024, 2, 1),
+                LocalDate.of(2024, 1, 1)
+        )).thenThrow(new IllegalArgumentException("appliedFrom must be on or before appliedTo"));
+
+        mockMvc.perform(get("/api/applications")
+                        .param("appliedFrom", "2024-02-01")
+                        .param("appliedTo", "2024-01-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("appliedFrom must be on or before appliedTo"));
+    }
+
+    @Test
     void getAllWithInvalidStatusReturnsBadRequest() throws Exception {
         when(service.findAll("IN_PROGRESS", null, null))
                 .thenThrow(new IllegalArgumentException("No enum constant JobStatus.IN_PROGRESS"));

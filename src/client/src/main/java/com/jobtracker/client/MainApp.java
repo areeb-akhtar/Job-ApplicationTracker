@@ -12,6 +12,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
@@ -40,6 +41,8 @@ public class MainApp extends Application {
 
     private final ComboBox<String> statusFilter = new ComboBox<>();
     private final TextField companySearch = new TextField();
+    private final DatePicker appliedFromFilter = new DatePicker();
+    private final DatePicker appliedToFilter = new DatePicker();
     private final Button refreshButton = new Button("Refresh");
     private final ComboBox<String> statusChange = new ComboBox<>();
     private final Button changeStatusButton = new Button("Change status");
@@ -64,6 +67,10 @@ public class MainApp extends Application {
                 new Label("Status:"),
                 statusFilter,
                 companySearch,
+                new Label("Applied from:"),
+                appliedFromFilter,
+                new Label("Applied to:"),
+                appliedToFilter,
                 refreshButton
         );
         filters.setPadding(new Insets(10));
@@ -128,6 +135,8 @@ public class MainApp extends Application {
         refreshButton.setOnAction(event -> loadApplications());
         statusFilter.valueProperty().addListener((observable, oldValue, newValue) -> loadApplications());
         companySearch.textProperty().addListener((observable, oldValue, newValue) -> searchDelay.playFromStart());
+        appliedFromFilter.valueProperty().addListener((observable, oldValue, newValue) -> loadApplications());
+        appliedToFilter.valueProperty().addListener((observable, oldValue, newValue) -> loadApplications());
         searchDelay.setOnFinished(event -> loadApplications());
     }
 
@@ -157,13 +166,15 @@ public class MainApp extends Application {
     private void loadApplications() {
         String selectedStatus = "All".equals(statusFilter.getValue()) ? null : statusFilter.getValue();
         String company = companySearch.getText();
+        LocalDate appliedFrom = appliedFromFilter.getValue();
+        LocalDate appliedTo = appliedToFilter.getValue();
         errorMessage.setText("Loading applications...");
         refreshButton.setDisable(true);
 
         Task<List<JobApplication>> task = new Task<>() {
             @Override
             protected List<JobApplication> call() throws Exception {
-                return apiClient.listApplications(selectedStatus, company);
+                return apiClient.listApplications(selectedStatus, company, appliedFrom, appliedTo);
             }
         };
         task.setOnSucceeded(event -> {

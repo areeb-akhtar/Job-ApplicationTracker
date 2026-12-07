@@ -69,6 +69,20 @@ public class JobApplicationService {
 
     // Fetch all applications
     public List<JobApplicationsResponse> findAll(String status, String company, String sort) {
+        return findAll(status, company, sort, null, null);
+    }
+
+    public List<JobApplicationsResponse> findAll(
+            String status,
+            String company,
+            String sort,
+            LocalDate appliedFrom,
+            LocalDate appliedTo
+    ) {
+        if (appliedFrom != null && appliedTo != null && appliedFrom.isAfter(appliedTo)) {
+            throw new IllegalArgumentException("appliedFrom must be on or before appliedTo");
+        }
+
         JobStatus statusFilter = status == null || status.isBlank()
                 ? null
                 : JobStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
@@ -88,6 +102,10 @@ public class JobApplicationService {
         // The prototype accepts sort but does not apply it; preserve that behavior.
         // Convert entities to response DTOs
         return apps.stream()
+                .filter(app -> appliedFrom == null
+                        || (app.getAppliedDate() != null && !app.getAppliedDate().isBefore(appliedFrom)))
+                .filter(app -> appliedTo == null
+                        || (app.getAppliedDate() != null && !app.getAppliedDate().isAfter(appliedTo)))
                 .map(this::toResponse)
                 .toList();
     }
