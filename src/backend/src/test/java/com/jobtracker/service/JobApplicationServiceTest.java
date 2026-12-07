@@ -179,6 +179,44 @@ class JobApplicationServiceTest {
     }
 
     @Test
+    void findAllCombinesExistingFiltersWithInclusiveAppliedDateRange() {
+        JobApplication onStartDate = application(7L, JobStatus.INTERVIEW, LocalDate.of(2024, 1, 1));
+        onStartDate.setCompany("Example Co");
+        JobApplication onEndDate = application(8L, JobStatus.INTERVIEW, LocalDate.of(2024, 1, 31));
+        onEndDate.setCompany("Example Co");
+        JobApplication beforeRange = application(9L, JobStatus.INTERVIEW, LocalDate.of(2023, 12, 31));
+        beforeRange.setCompany("Example Co");
+        JobApplication afterRange = application(10L, JobStatus.INTERVIEW, LocalDate.of(2024, 2, 1));
+        afterRange.setCompany("Example Co");
+        when(repository.findByStatusAndCompanyContainingIgnoreCase(JobStatus.INTERVIEW, "Example"))
+                .thenReturn(List.of(onStartDate, onEndDate, beforeRange, afterRange));
+
+        List<JobApplicationsResponse> response = service.findAll(
+                "INTERVIEW",
+                "Example",
+                null,
+                LocalDate.of(2024, 1, 1),
+                LocalDate.of(2024, 1, 31)
+        );
+
+        assertThat(response).extracting(JobApplicationsResponse::getId).containsExactly(7L, 8L);
+    }
+
+    @Test
+    void findAllRejectsAppliedFromAfterAppliedTo() {
+        assertThatThrownBy(() -> service.findAll(
+                null,
+                null,
+                null,
+                LocalDate.of(2024, 2, 1),
+                LocalDate.of(2024, 1, 1)
+        ))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("appliedFrom must be on or before appliedTo");
+        verify(repository, never()).findAll();
+    }
+
+    @Test
     void findAllIgnoresSortLikeThePrototype() {
         JobApplication first = application(7L, JobStatus.APPLIED, LocalDate.of(2024, 1, 1));
         JobApplication second = application(8L, JobStatus.INTERVIEW, LocalDate.of(2024, 2, 1));
